@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chat Application</title>
+</head>
+
+<body>
+  <h1>Chat History</h1>
+      {{range .}}
+        <p>{{.UserID}} ({{.ID}}): {{.Content}}</p>
+      {{else}}
+        <p>No messages yet.</p>
+      {{end}}
+</body>
+
+</html>
