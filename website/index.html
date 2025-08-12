@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chat Application</title>
+</head>
+
+<body>
+  <h1>User Input</h1>
+
+  <p>There are currently messages total.</p>
+  <form>
+    <input type="text" name="name" id="name_input" placeholder="Username" />
+    <input type="text" name="message" id="message_input" placeholder="Message" />
+    <button type="button" onclick="sendMessage()">Submit</button>
+
+    <p id="output">Current message: </p>
+  </form>
+
+</body>
+
+<script>
+  let output = document.getElementById("output")
+
+  console.log("Loaded")
+  let socket = new WebSocket("ws://localhost:6969/ws")
+
+  socket.onopen = function (e) {
+    console.log("Websocket Route has been opened")
+  }
+
+  socket.onmessage = function (e) {
+    console.log("Message received from server:", e.data)
+    output.innerHTML = e.data
+  }
+
+  function sendMessage() {
+    console.log("sendMessage() called")
+    socket.send(message_input.value)
+  }
+
+
+
+
+</script>
+
+</html>

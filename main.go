@@ -2,52 +2,54 @@
 package main
 
 import (
-	"html/template"
 	"log"
 	"net/http"
+
+	"github.com/gorilla/websocket"
 )
 
-type Message struct {
-	ID      int
-	UserID  string
-	Content string
-	// RoomID  int
+var upgrader = websocket.Upgrader{
+	ReadBufferSize:  1024,
+	WriteBufferSize: 1024,
+	CheckOrigin: func(r *http.Request) bool {
+		return true
+	},
 }
 
-type MessageList []Message
+func WebSocketHandler(w http.ResponseWriter, r *http.Request) {
 
-var tmpl *template.Template
+	conn, err := upgrader.Upgrade(w, r, nil)
 
-func init() {
-	tmpl = template.Must(template.ParseGlob("./website/*.gohtml"))
+	if err != nil {
+		log.Println(err)
+		return
+	}
+
+	defer conn.Close()
+
+	for {
+		messageType, content, err := conn.ReadMessage()
+		if err != nil {
+			log.Println(err)
+			return
+		}
+
+		if err := conn.WriteMessage(messageType, content); err != nil {
+			log.Println(err)
+			return
+		}
+
+	}
+
 }
 
 func main() {
 
 	router := http.NewServeMux()
-	messageList := MessageList{}
-
-	router.HandleFunc("/msg", func(w http.ResponseWriter, r *http.Request) {
-		amountMessages := struct{ Amount int }{Amount: len(messageList)}
-		tmpl.ExecuteTemplate(w, "main.gohtml", amountMessages)
-	})
-
-	router.HandleFunc("/chat", func(w http.ResponseWriter, r *http.Request) {
-		tmpl.ExecuteTemplate(w, "messages.gohtml", messageList)
-	})
-
-	router.HandleFunc("POST /msg/create", func(w http.ResponseWriter, r *http.Request) {
-		name := r.FormValue("name")
-		message := r.FormValue("message")
-
-		userMessage := Message{ID: 1, UserID: name, Content: message}
-		messageList = append(messageList, userMessage)
-
-		tmpl.ExecuteTemplate(w, "messages.gohtml", messageList)
-	})
+	router.HandleFunc("/ws", WebSocketHandler)
 
 	server := http.Server{
-		Addr:    ":10101",
+		Addr:    ":6969",
 		Handler: router,
 	}
 
