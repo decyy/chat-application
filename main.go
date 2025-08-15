@@ -2,10 +2,13 @@
 package main
 
 import (
+	"database/sql"
+	"fmt"
 	"log"
 	"net/http"
 
 	"github.com/gorilla/websocket"
+	_ "github.com/lib/pq"
 )
 
 var upgrader = websocket.Upgrader{
@@ -19,20 +22,14 @@ var upgrader = websocket.Upgrader{
 func WebSocketHandler(w http.ResponseWriter, r *http.Request) {
 
 	conn, err := upgrader.Upgrade(w, r, nil)
-
-	if err != nil {
-		log.Println(err)
-		return
-	}
+	errHandler(err)
 
 	defer conn.Close()
 
 	for {
 		messageType, content, err := conn.ReadMessage()
-		if err != nil {
-			log.Println(err)
-			return
-		}
+		fmt.Println(string(content))
+		errHandler(err)
 
 		if err := conn.WriteMessage(messageType, content); err != nil {
 			log.Println(err)
@@ -40,10 +37,15 @@ func WebSocketHandler(w http.ResponseWriter, r *http.Request) {
 		}
 
 	}
-
 }
 
 func main() {
+	dbURL := "postgres://postgres:tete@localhost:5432/messages?sslmode=disable"
+
+	database, err := sql.Open("postgres", dbURL)
+	errHandler(err)
+
+	defer database.Close()
 
 	router := http.NewServeMux()
 	router.HandleFunc("/ws", WebSocketHandler)
@@ -54,4 +56,10 @@ func main() {
 	}
 
 	log.Fatal(server.ListenAndServe())
+}
+
+func errHandler(err error) {
+	if err != nil {
+		log.Println(err)
+	}
 }
