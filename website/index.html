@@ -14,15 +14,12 @@
   <form>
     <input type="text" name="name" id="name_input" placeholder="Username" />
     <input type="text" name="message" id="message_input" placeholder="Message" />
-    <button type="button" onclick="sendMessage()">Submit</button>
-
-    <p id="output">Current message: </p>
+    <button type="button" onclick="TransferMessage()">Submit</button>
   </form>
 
 </body>
 
 <script>
-  let output = document.getElementById("output")
 
   console.log("Loaded")
   let socket = new WebSocket("ws://localhost:6969/ws")
@@ -33,12 +30,16 @@
 
   socket.onmessage = function (e) {
     console.log("Message received from server:", e.data)
-    output.innerHTML = e.data
   }
 
-  function sendMessage() {
-    console.log("sendMessage() called")
-    socket.send(message_input.value)
+  function TransferMessage() {
+    if (name_input.value == "" || message_input.value == "") {
+      console.log("Missing inputs")
+    } else {
+      username = name_input.value
+      message = message_input.value
+      socket.send([username, message])
+    }
   }
 
 
