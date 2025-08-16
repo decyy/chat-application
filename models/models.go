@@ -2,7 +2,9 @@
 package models
 
 import (
+	"crypto/rand"
 	"database/sql"
+	"encoding/hex"
 	"fmt"
 	"log"
 	"time"
@@ -56,13 +58,13 @@ type Message struct {
 	ID      int    `json:"ID"`
 	Content string `json:"Content"`
 	User    User   `json:"User"`
-	RoomID  int    `json:"RoomID"`
+	Room    Room   `json:"Room"`
 }
 
 func (msg Message) InsertMessageIntoDB(db *sql.DB) error {
 	query := `INSERT INTO messages (content, userID, roomID) VALUES ($1, $2, $3)`
 
-	_, err := db.Exec(query, msg.Content, msg.User.ID, msg.RoomID)
+	_, err := db.Exec(query, msg.Content, msg.User.ID, msg.Room.Name)
 
 	if err != nil {
 		log.Println(err)
@@ -74,7 +76,68 @@ func (msg Message) InsertMessageIntoDB(db *sql.DB) error {
 type Room struct {
 	ID       int
 	Name     string
-	JoinCode int
+	JoinCode string
+}
+
+func GenerateCryptoID() string {
+	bytes := make([]byte, 3)
+	if _, err := rand.Read(bytes); err != nil {
+		panic(err)
+	}
+	return hex.EncodeToString(bytes)
+}
+
+func CreateRoomJoinCode(db *sql.DB) string {
+	cryptoID := GenerateCryptoID()
+
+	var id int
+	err := db.QueryRow(`SELECT id FROM rooms WHERE join_code = $1`, cryptoID).Scan(&id)
+
+	if err == sql.ErrNoRows {
+		return cryptoID
+
+	} else if err != nil {
+		return "0"
+
+	}
+
+	return CreateRoomJoinCode(db)
+}
+
+func (room Room) HandleRoom(db *sql.DB) string {
+	fmt.Println("Handle Room")
+	if joinCode, err := room.CheckRoom(db); err != nil {
+		lastJoinCode, _ := room.CreateRoom(db)
+		return lastJoinCode
+	} else {
+		fmt.Println("Succesful return of fresh id")
+		return joinCode
+	}
+}
+
+func (room Room) CheckRoom(db *sql.DB) (string, error) {
+	fmt.Println("Check Room")
+	var joinCode string
+	err := db.QueryRow(`SELECT join_code FROM rooms WHERE name = $1`, room.Name).Scan(&joinCode)
+
+	if err == sql.ErrNoRows {
+		return "", err
+
+	} else if err != nil {
+		return "", err
+
+	}
+	return joinCode, nil
+}
+
+func (room Room) CreateRoom(db *sql.DB) (string, error) {
+	fmt.Println("Create Room")
+	birthDate := time.Date(2000, time.January, 1, 0, 0, 0, 0, time.UTC)
+
+	var lastInsertJoinCode string
+	db.QueryRow("INSERT INTO rooms (name, join_code, creation_date) VALUES ($1, $2, $3) RETURNING join_code", room.Name, CreateRoomJoinCode(db), birthDate).Scan(&lastInsertJoinCode)
+	return lastInsertJoinCode, nil
+
 }
 
 type RoomList struct {

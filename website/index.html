@@ -40,9 +40,8 @@
       messageData = JSON.stringify({
         User: {Username: name_input.value},
         Content: message_input.value,
-        RoomID: parseInt(room_input.value)
+        Room: {Name: room_input.value}
       })
-
       socket.send(messageData)
     }
 

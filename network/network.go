@@ -43,7 +43,9 @@ func (ws WebSocketHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			User: models.User{
 				ID: contentData.User.HandleUser(ws.Database),
 			},
-			RoomID: contentData.RoomID,
+			Room: models.Room{
+				Name: contentData.Room.HandleRoom(ws.Database),
+			},
 		}
 
 		userMessage.InsertMessageIntoDB(ws.Database)
