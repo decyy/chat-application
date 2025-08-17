@@ -1,2 +1,4 @@
-go.mod
-go.sum
+# Ignore all executables
+*.exe
+*.out
+*.test
