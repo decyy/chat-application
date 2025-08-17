@@ -11,11 +11,6 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-type WebSocketHandler struct {
-	Upgrader websocket.Upgrader
-	Database *sql.DB
-}
-
 func ParseJSONData(content []byte) models.Message {
 	message := models.Message{}
 	err := json.Unmarshal(content, &message)
@@ -26,11 +21,15 @@ func ParseJSONData(content []byte) models.Message {
 	return message
 }
 
+type WebSocketHandler struct {
+	Upgrader websocket.Upgrader
+	Database *sql.DB
+}
+
 func (ws WebSocketHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	conn, err := ws.Upgrader.Upgrade(w, r, nil)
 	errHandler(err)
-
 	defer conn.Close()
 
 	for {
@@ -43,9 +42,7 @@ func (ws WebSocketHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			User: models.User{
 				ID: contentData.User.HandleUser(ws.Database),
 			},
-			Room: models.Room{
-				Name: contentData.Room.HandleRoom(ws.Database),
-			},
+			Room: contentData.Room,
 		}
 
 		userMessage.InsertMessageIntoDB(ws.Database)
