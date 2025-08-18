@@ -12,9 +12,15 @@
 
   <p>There are currently messages total.</p>
   <form>
-    <input type="number" name="room" id="room_input" placeholder="Room" value="1" onchange="UpdateRoom()" /><br><br>
-    <input type="text" name="name" id="name_input" placeholder="Username" />
-    <input type="text" name="message" id="message_input" placeholder="Message" />
+
+    <div>
+      <input type="number" name="room" id="room_input" placeholder="Room" value="1" onchange="UpdateRoom()" />
+    </div><br>
+    <div>
+      <input type="text" name="name" id="name_input" placeholder="Username" />
+      <input type="text" name="message" id="message_input" placeholder="Message" />
+    </div><br>
+    <button type="button" id="retrieve-button" onclick="RetrieveMessages()">Retrieve</button>
     <button type="button" onclick="TransferMessage()">Submit</button>
   </form>
 

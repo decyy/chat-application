@@ -51,6 +51,11 @@ func (user User) CreateUser(db *sql.DB) (int, error) {
 	}
 }
 
+type Request struct {
+	Type    string  `json:"Type"`
+	Message Message `json:"Message"`
+}
+
 type Message struct {
 	ID      int    `json:"ID"`
 	Content string `json:"Content"`
@@ -74,6 +79,35 @@ type Room struct {
 	ID       int
 	Name     string
 	JoinCode string
+}
+
+type RetrieveResponse struct {
+	User    User
+	Message Message
+}
+
+func (room Room) RetrieveMessages(db *sql.DB) ([]RetrieveResponse, error) {
+
+	rows, err := db.Query(`SELECT content, userID  FROM messages WHERE roomid = $1`, room.Name)
+	if err != nil {
+		log.Println("Error trying to retrieve messages via RoomID: ", err)
+	}
+
+	defer rows.Close()
+	var responses []RetrieveResponse
+
+	for rows.Next() {
+		var response RetrieveResponse
+
+		if err := rows.Scan(&response.Message.Content, &response.User.ID); err != nil {
+			log.Println("(RetrieveMessages) Error trying to scan rows:", err)
+			return responses, err
+		}
+
+		responses = append(responses, response)
+	}
+
+	return responses, nil
 }
 
 func GenerateCryptoID() string {

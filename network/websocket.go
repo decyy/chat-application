@@ -12,8 +12,8 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-func ParseJSONData(content []byte) models.Message {
-	message := models.Message{}
+func ParseJSONData(content []byte) models.Request {
+	message := models.Request{}
 	err := json.Unmarshal(content, &message)
 	if err != nil {
 		log.Println(err)
@@ -63,7 +63,7 @@ func (wsh WebSocketHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		conn.Close()
 	}()
 
-	fmt.Printf("Connected devices: %v", len(wsh.Server.connections))
+	fmt.Printf("Connected devices: %v \n", len(wsh.Server.connections))
 
 	for {
 		_, content, err := conn.ReadMessage()
@@ -72,29 +72,41 @@ func (wsh WebSocketHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			break
 		}
 
-		contentData := ParseJSONData(content)
+		requestContent := ParseJSONData(content)
 
 		userMessage := models.Message{
-			Content: contentData.Content,
+			Content: requestContent.Message.Content,
 			User: models.User{
-				ID:       contentData.User.HandleUser(wsh.Database),
-				Username: contentData.User.Username,
+				ID:       requestContent.Message.User.HandleUser(wsh.Database),
+				Username: requestContent.Message.User.Username,
 			},
 			Room: models.Room{
-				Name:     contentData.Room.Name,
-				JoinCode: contentData.Room.HandleRoom(wsh.Database),
+				Name:     requestContent.Message.Room.Name,
+				JoinCode: requestContent.Message.Room.HandleRoom(wsh.Database),
 			},
 		}
 
-		client.User = userMessage.User
 		client.Room = userMessage.Room
+		client.User = userMessage.User
 
 		wsh.Server.connections[&client] = true
 
-		message := fmt.Sprintf("%s: %s", userMessage.User.Username, userMessage.Content)
+		switch requestContent.Type {
+		case "Message":
+			fmt.Println(client.Room.Name)
+			fmt.Println(client.User.Username)
+			message := fmt.Sprintf("%s: %s", userMessage.User.Username, userMessage.Content)
+			userMessage.InsertMessageIntoDB(wsh.Database)
+			wsh.Server.broadcast(client, message)
+		case "UpdateRoom":
+			client.Room = userMessage.Room
+		case "Retrieve":
+			retrievedMessages, _ := requestContent.Message.Room.RetrieveMessages(wsh.Database)
+			RetrievalResponse, _ := json.Marshal(retrievedMessages)
 
-		userMessage.InsertMessageIntoDB(wsh.Database)
-		wsh.Server.broadcast(client, message)
+			client.conn.WriteMessage(websocket.TextMessage, RetrievalResponse)
+			fmt.Println("Called Retrieval", string(RetrievalResponse))
+		}
 
 	}
 }
