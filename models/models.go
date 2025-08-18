@@ -5,7 +5,6 @@ import (
 	"crypto/rand"
 	"database/sql"
 	"encoding/hex"
-	"fmt"
 	"log"
 	"time"
 
@@ -22,7 +21,6 @@ func (user User) HandleUser(db *sql.DB) (id int) {
 		lastInsert, _ := user.CreateUser(db)
 		return lastInsert
 	} else {
-		fmt.Println("Succesful return of fresh id")
 		return id
 	}
 }
@@ -49,7 +47,6 @@ func (user User) CreateUser(db *sql.DB) (int, error) {
 		db.QueryRow("INSERT INTO users (username, birth_date) VALUES($1, $2) RETURNING id", user.Username, birthDate).Scan(&lastInsertID)
 		return lastInsertID, nil
 	} else {
-		log.Println("Username was invalid")
 		return 0, errors.Errorf("Username invalid")
 	}
 }
@@ -105,18 +102,15 @@ func CreateRoomJoinCode(db *sql.DB) string {
 }
 
 func (room Room) HandleRoom(db *sql.DB) string {
-	fmt.Println("Handle Room")
 	if joinCode, err := room.CheckRoom(db); err != nil {
 		lastJoinCode, _ := room.CreateRoom(db)
 		return lastJoinCode
 	} else {
-		fmt.Println("Succesful return of fresh id")
 		return joinCode
 	}
 }
 
 func (room Room) CheckRoom(db *sql.DB) (string, error) {
-	fmt.Println("Check Room")
 	var joinCode string
 	err := db.QueryRow(`SELECT join_code FROM rooms WHERE name = $1`, room.Name).Scan(&joinCode)
 
@@ -131,7 +125,6 @@ func (room Room) CheckRoom(db *sql.DB) (string, error) {
 }
 
 func (room Room) CreateRoom(db *sql.DB) (string, error) {
-	fmt.Println("Create Room")
 	birthDate := time.Date(2000, time.January, 1, 0, 0, 0, 0, time.UTC)
 
 	var lastInsertJoinCode string

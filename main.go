@@ -23,13 +23,17 @@ func main() {
 
 	dbURL := "postgres://postgres:tete@localhost:5432/messages?sslmode=disable"
 
+	serverHub := network.NewServer()
 	database, err := sql.Open("postgres", dbURL)
-	errHandler(err)
+
+	if err != nil {
+		log.Println("Error opening database:", err)
+	}
 
 	defer database.Close()
 
 	router := http.NewServeMux()
-	WebSocketHandler := network.WebSocketHandler{Upgrader: upgrader, Database: database}
+	WebSocketHandler := network.WebSocketHandler{Upgrader: upgrader, Server: serverHub, Database: database}
 	router.Handle("/ws", WebSocketHandler)
 
 	server := http.Server{
@@ -38,10 +42,4 @@ func main() {
 	}
 
 	log.Fatal(server.ListenAndServe())
-}
-
-func errHandler(err error) {
-	if err != nil {
-		log.Println(err)
-	}
 }

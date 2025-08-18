@@ -12,44 +12,14 @@
 
   <p>There are currently messages total.</p>
   <form>
-    <input type="number" name="room" id="room_input" placeholder="Room" value="1" /><br><br>
+    <input type="number" name="room" id="room_input" placeholder="Room" value="1" onchange="UpdateRoom()" /><br><br>
     <input type="text" name="name" id="name_input" placeholder="Username" />
     <input type="text" name="message" id="message_input" placeholder="Message" />
     <button type="button" onclick="TransferMessage()">Submit</button>
   </form>
 
+  <script src="scripts.js"></script>
 </body>
 
-<script>
-
-  console.log("Loaded")
-  let socket = new WebSocket("ws://localhost:6969/ws")
-
-  socket.onopen = function (e) {
-    console.log("Websocket Route has been opened")
-  }
-
-  socket.onmessage = function (e) {
-    console.log("Message received from server:", e.data)
-  }
-
-  function TransferMessage() {
-    if (name_input.value == "" || message_input.value == "" || room_input.value == "") {
-      console.log("Missing inputs")
-    } else {
-      messageData = JSON.stringify({
-        User: {Username: name_input.value},
-        Content: message_input.value,
-        Room: {Name: room_input.value}
-      })
-      socket.send(messageData)
-    }
-
-  }
-
-
-
-
-</script>
 
 </html>

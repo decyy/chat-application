@@ -4,6 +4,7 @@ package network
 import (
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"log"
 	"net/http"
 
@@ -22,39 +23,90 @@ func ParseJSONData(content []byte) models.Message {
 }
 
 type WebSocketHandler struct {
+	Server   *Server
 	Upgrader websocket.Upgrader
 	Database *sql.DB
 }
 
-func (ws WebSocketHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+type Client struct {
+	conn *websocket.Conn
+	User models.User
+	Room models.Room
+}
 
-	conn, err := ws.Upgrader.Upgrade(w, r, nil)
-	errHandler(err)
-	defer conn.Close()
+type Server struct {
+	connections map[*Client]bool
+}
 
-	for {
-		messageType, content, err := conn.ReadMessage()
-		errHandler(err)
-
-		contentData := ParseJSONData(content)
-		userMessage := models.Message{
-			Content: contentData.Content,
-			User: models.User{
-				ID: contentData.User.HandleUser(ws.Database),
-			},
-			Room: contentData.Room,
-		}
-
-		userMessage.InsertMessageIntoDB(ws.Database)
-
-		if err := conn.WriteMessage(messageType, content); err != nil {
-			log.Println(err)
-		}
+func NewServer() *Server {
+	return &Server{
+		connections: make(map[*Client]bool),
 	}
 }
 
-func errHandler(err error) {
+func (wsh WebSocketHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+
+	conn, err := wsh.Upgrader.Upgrade(w, r, nil)
+
 	if err != nil {
-		log.Println(err)
+		log.Println("Failed Upgrading: ", err)
+	}
+
+	client := Client{
+		conn: conn,
+		Room: models.Room{Name: "1"},
+	}
+	wsh.Server.connections[&client] = true
+
+	defer func() {
+		delete(wsh.Server.connections, &client)
+		conn.Close()
+	}()
+
+	fmt.Printf("Connected devices: %v", len(wsh.Server.connections))
+
+	for {
+		_, content, err := conn.ReadMessage()
+		if err != nil {
+			log.Println("Failed reading message: ", err)
+			break
+		}
+
+		contentData := ParseJSONData(content)
+
+		userMessage := models.Message{
+			Content: contentData.Content,
+			User: models.User{
+				ID:       contentData.User.HandleUser(wsh.Database),
+				Username: contentData.User.Username,
+			},
+			Room: models.Room{
+				Name:     contentData.Room.Name,
+				JoinCode: contentData.Room.HandleRoom(wsh.Database),
+			},
+		}
+
+		client.User = userMessage.User
+		client.Room = userMessage.Room
+
+		wsh.Server.connections[&client] = true
+
+		message := fmt.Sprintf("%s: %s", userMessage.User.Username, userMessage.Content)
+
+		userMessage.InsertMessageIntoDB(wsh.Database)
+		wsh.Server.broadcast(client, message)
+
+	}
+}
+
+func (server *Server) broadcast(client Client, message string) {
+	for connectedClients := range server.connections {
+		if client.Room.Name == connectedClients.Room.Name {
+			if err := connectedClients.conn.WriteMessage(websocket.TextMessage, []byte(message)); err != nil {
+				fmt.Println("Error broadcasting message: ", err)
+			}
+		} else {
+			continue
+		}
 	}
 }
