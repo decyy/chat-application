@@ -82,13 +82,15 @@ type Room struct {
 }
 
 type RetrieveResponse struct {
-	User    User
 	Message Message
 }
 
 func (room Room) RetrieveMessages(db *sql.DB) ([]RetrieveResponse, error) {
 
-	rows, err := db.Query(`SELECT content, userID  FROM messages WHERE roomid = $1`, room.Name)
+	rows, err := db.Query(` SELECT m.content, m.userid, u.username
+							FROM messages m
+							JOIN users u ON m.userid = u.id
+							WHERE m.roomid = $1; `, room.Name)
 	if err != nil {
 		log.Println("Error trying to retrieve messages via RoomID: ", err)
 	}
@@ -99,7 +101,7 @@ func (room Room) RetrieveMessages(db *sql.DB) ([]RetrieveResponse, error) {
 	for rows.Next() {
 		var response RetrieveResponse
 
-		if err := rows.Scan(&response.Message.Content, &response.User.ID); err != nil {
+		if err := rows.Scan(&response.Message.Content, &response.Message.User.ID, &response.Message.User.Username); err != nil {
 			log.Println("(RetrieveMessages) Error trying to scan rows:", err)
 			return responses, err
 		}

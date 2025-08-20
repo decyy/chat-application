@@ -93,19 +93,15 @@ func (wsh WebSocketHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 		switch requestContent.Type {
 		case "Message":
-			fmt.Println(client.Room.Name)
-			fmt.Println(client.User.Username)
-			message := fmt.Sprintf("%s: %s", userMessage.User.Username, userMessage.Content)
 			userMessage.InsertMessageIntoDB(wsh.Database)
+			message := fmt.Sprintf("(%v) %s: %s", userMessage.User.ID, userMessage.User.Username, userMessage.Content)
 			wsh.Server.broadcast(client, message)
 		case "UpdateRoom":
 			client.Room = userMessage.Room
 		case "Retrieve":
 			retrievedMessages, _ := requestContent.Message.Room.RetrieveMessages(wsh.Database)
 			RetrievalResponse, _ := json.Marshal(retrievedMessages)
-
 			client.conn.WriteMessage(websocket.TextMessage, RetrievalResponse)
-			fmt.Println("Called Retrieval", string(RetrievalResponse))
 		}
 
 	}

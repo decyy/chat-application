@@ -3,11 +3,14 @@ package main
 
 import (
 	"database/sql"
+	"fmt"
 	"log"
 	"net/http"
+	"os"
 
 	"github.com/decyy/chatapplication/network"
 	"github.com/gorilla/websocket"
+	"github.com/joho/godotenv"
 	_ "github.com/lib/pq"
 )
 
@@ -20,8 +23,11 @@ var upgrader = websocket.Upgrader{
 }
 
 func main() {
+	if err := godotenv.Load("./.env"); err != nil {
+		log.Fatal("Failed loading env variables")
+	}
 
-	dbURL := "postgres://postgres:tete@localhost:5432/messages?sslmode=disable"
+	dbURL := fmt.Sprintf("postgres://%s:%s@localhost:5432/messages?sslmode=disable", os.Getenv("dbUser"), os.Getenv("dbPW"))
 
 	serverHub := network.NewServer()
 	database, err := sql.Open("postgres", dbURL)
